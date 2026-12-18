@@ -712,6 +712,63 @@ class Game:
         self.check_button.accuracy_text.set("")
 
 
+def _bind_shortcuts(root: tkinter.Tk, menu: dict[str, tkinter.Button]) -> None:
+    shortcuts = {
+        "h": "hit",
+        "s": "stay",
+        "d": "double",
+        "p": "split",
+        "u": "surrender",
+        "i": "insurance",
+        "e": "even-money",
+        "n": "deal",
+    }
+    buttons = {
+        key: menu[name] for key, name in shortcuts.items() if name in menu
+    }
+    for key, button in buttons.items():
+        hint = tkinter.Label(root, text=key.upper(), background="lightgrey")
+        hint.place(in_=button, x=-12, rely=0.5, anchor="center")
+
+    # Num Lock is Mod2 on X11 and Mod1 on Windows. Both are modifiers on macOS.
+    allowed = 0x03  # Shift and Caps Lock
+    window_system = root.tk.call("tk", "windowingsystem")
+    if window_system == "x11":
+        allowed |= 0x10
+    elif window_system == "win32":
+        allowed |= 0x08 | 0x20  # Num Lock and Scroll Lock
+    held: dict[str, str | None] = {}
+
+    def press(event: tkinter.Event):
+        key = event.keysym.lower()
+        if key not in buttons:
+            return
+        if key in held:
+            if pending := held[key]:
+                root.after_cancel(pending)
+                held[key] = None
+            return
+        held[key] = None
+        if int(event.state) & ~allowed:
+            return
+        # Tk ignores invoke() on disabled buttons.
+        buttons[key].invoke()
+
+    def release(event: tkinter.Event):
+        key = event.keysym.lower()
+        if key in held:
+            # X11 auto-repeat sends a release immediately followed by a press.
+            held[key] = root.after_idle(held.pop, key, None)
+
+    def focus_out(event: tkinter.Event):
+        if root.focus_displayof() is None:
+            held.clear()
+
+    root.bind("<KeyPress>", press, add="+")
+    root.bind("<KeyRelease>", release, add="+")
+    root.bind("<FocusOut>", focus_out, add="+")
+
+
 def _get_chip_image(color: str = "red") -> ImageTk.PhotoImage:
     size = 50
     filename = f"{IMG_PATH}/{color}-chip.png"
@@ -837,6 +894,7 @@ def settings(args: Namespace):
 
 
 def main(args: Namespace):
+    game: Game
     root = tkinter.Tk()
     set_window_position(root, 1200, 700)
     description = "H17" if args.rules.game_type == "h17" else "S17"
@@ -943,4 +1001,5 @@ def main(args: Namespace):
     )
     game = Game(player, dealer, args, menu, components, check_button)
     game.reset()
+    _bind_shortcuts(root, menu)
     tkinter.mainloop()

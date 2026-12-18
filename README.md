@@ -105,7 +105,7 @@ The rules at Casino Helsinki:
 - Aces can be split but they receive only one extra card
 - Resplit of aces is allowed
 - Early surrender is allowed but not against Ace
-- A 7-7-7 with the first three cards (not in a split game) pays 3 to 1 directly
+- If the first three cards of an unsplit hand are all sevens, the hand pays 2:1. The player receives three times the bet, including the original stake.
 
 The dealers at Casino Helsinki use shuffling machines.
 

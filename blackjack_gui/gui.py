@@ -780,7 +780,7 @@ def settings(args: Namespace):
     das = check_button.fetch_checkbox(4, "Double after split", active=True)
     rsa = check_button.fetch_checkbox(5, "Resplit aces", active=True)
     csm = check_button.fetch_checkbox(6, "Continuous shuffling")
-    triple_seven = check_button.fetch_checkbox(7, "7-7-7 pays 3:1")
+    triple_seven = check_button.fetch_checkbox(7, "7-7-7 pays 2:1")
     start_button = tkinter.Button(
         root,
         text="Start game",
@@ -852,7 +852,7 @@ def main(args: Namespace):
     if args.rules.resplit_aces:
         description += ", RSA"
     if args.rules.triple_seven:
-        description += ", 7-7-7 pays 3:1"
+        description += ", 7-7-7 pays 2:1"
     root.title(f"Blackjack - {description}")
     background = "#4e9572"
     side_panel_position = 1025

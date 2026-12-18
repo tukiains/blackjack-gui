@@ -2,6 +2,7 @@ import logging
 import math
 from time import sleep
 
+from .i18n import get_language, number, tr
 from .lib import (
     Dealer,
     Player,
@@ -11,6 +12,14 @@ from .lib import (
     get_starting_hand,
     Rules,
 )
+
+
+def _prompt(message: str) -> str:
+    action = input(message)
+    if get_language() == "sv":
+        action = action.lower()
+        return {"j": "y", "t": "h"}.get(action, action)
+    return action
 
 
 def _is_correct(correct_play: str, action: str, decisions: dict) -> dict:
@@ -32,8 +41,8 @@ def play(args):
     shoe = Shoe(n_decs)
     logging.debug("----------------")
     for _ in range(args.n_games):
-        logging.debug("New round starts")
-        logging.debug(f"Stack: {player.stack}")
+        logging.debug(tr("New round starts"))
+        logging.debug(tr("Stack: {stack}", stack=number(player.stack)))
         logging.debug("----------------")
         if args.ai is False:
             sleep(1)
@@ -65,7 +74,7 @@ def play(args):
         dealer.deal(shoe)
         player.update_counts(dealer.cards, shoe)
         dealer.deal(shoe)  # Hole card
-        logging.debug(f"Dealer: {dealer.cards[0]}")
+        logging.debug(tr("Dealer: {cards}", cards=dealer.cards[0]))
         if args.cards is not None:
             shoe.arrange(args.cards)
         elif args.subset is not None:
@@ -74,7 +83,7 @@ def play(args):
         hand.deal(shoe)
         hand.deal(shoe)
         player.update_counts(hand, shoe)
-        logging.debug(f"Player: {hand}")
+        logging.debug(tr("Player: {hand}", hand=hand))
 
         # Insurance
         if dealer.has_ace and hand.is_blackjack is False:
@@ -86,7 +95,7 @@ def play(args):
                     else "n"
                 )
             else:
-                action = input("Take insurance? y/n [n]")
+                action = _prompt(tr("Take insurance? y/n [n]"))
             if action == "y":
                 decisions = _is_correct(should_insure, "yes", decisions)
                 insurance_bet = bet / 2
@@ -105,7 +114,7 @@ def play(args):
                     else "n"
                 )
             else:
-                action = input("Take even money? y/n [n]")
+                action = _prompt(tr("Take even money? y/n [n]"))
             if action == "y":
                 decisions = _is_correct(
                     should_take_even_money, "yes", decisions
@@ -115,16 +124,16 @@ def play(args):
         # Dealer peek
         if rules.region == "US" and dealer.is_blackjack is True:
             if dealer.insurance_bet > 0:
-                logging.debug("You win insurance bet.")
+                logging.debug(tr("You win insurance bet."))
                 player.stack += dealer.insurance_bet * 3
             elif dealer.even_money is True:
                 player.stack += hand.bet * 2
             else:
                 if hand.is_blackjack is True:
-                    logging.debug("Game is a push.")
+                    logging.debug(tr("Game is a push."))
                     player.stack += hand.bet
                 else:
-                    logging.debug("Dealer has BJ, you lose!")
+                    logging.debug(tr("Dealer has BJ, you lose!"))
             n_total_hands += 1
             player.update_counts(dealer.cards, shoe)
             continue
@@ -143,7 +152,7 @@ def play(args):
                 if args.ai is True:
                     action = "y" if correct_play == "surrender" else "n"
                 else:
-                    action = input("Surrender? y/n [n]")
+                    action = _prompt(tr("Surrender? y/n [n]"))
                 if action == "y":
                     decisions = _is_correct(
                         correct_play, "surrender", decisions
@@ -176,7 +185,9 @@ def play(args):
                         if args.ai is True:
                             action = "y" if correct_play == "split" else "n"
                         else:
-                            action = input(f"Split {hand}? y/n [n]")
+                            action = _prompt(
+                                tr("Split {hand}? y/n [n]", hand=hand)
+                            )
                         if action == "y":
                             decisions = _is_correct(
                                 correct_play, "split", decisions
@@ -199,7 +210,10 @@ def play(args):
                                 ):
                                     handy.is_allowed_to_split = False
                             logging.debug(
-                                f"Player: {format_hand(player.hands)}"
+                                tr(
+                                    "Player: {hand}",
+                                    hand=format_hand(player.hands),
+                                )
                             )
                         else:
                             hand.is_asked_to_split = True
@@ -231,7 +245,7 @@ def play(args):
                 if hand.surrender is True or hand.is_blackjack:
                     break
                 if hand.is_split_hand and hand.sum != 21:
-                    logging.debug(f"You are playing hand: {hand}")
+                    logging.debug(tr("You are playing hand: {hand}", hand=hand))
                 if len(hand.cards) == 2 and hand.is_hittable is True:
                     # Doubling
                     correct_play = get_correct_play(
@@ -248,7 +262,7 @@ def play(args):
                     if args.ai is True:
                         action = "y" if correct_play == "double" else "n"
                     else:
-                        action = input("Double down? y/n [n]")
+                        action = _prompt(tr("Double down? y/n [n]"))
                     if action == "y":
                         player.stack -= bet
                         hand.bet += bet
@@ -266,7 +280,7 @@ def play(args):
                             decisions["correct"] += 1
                         else:
                             logging.info(
-                                f"Incorrect play, correct play was {correct_play}"
+                                tr("Incorrect play, correct play was double")
                             )
                             decisions["incorrect"] += 1
                 if hand.is_hittable is True:
@@ -286,7 +300,7 @@ def play(args):
                         else:
                             action = "s"
                     else:
-                        action = input("Hit or stay? h/s [h]")
+                        action = _prompt(tr("Hit or stay? h/s [h]"))
                     if action == "s":
                         decisions = _is_correct(correct_play, "stay", decisions)
                         break
@@ -295,7 +309,7 @@ def play(args):
                     player.update_counts(hand, shoe)
                 else:
                     hand_played = True
-                logging.debug(f"Player: {hand}")
+                logging.debug(tr("Player: {hand}", hand=hand))
                 if hand.sum >= 21:
                     hand_played = True
 
@@ -316,7 +330,7 @@ def play(args):
                 hit_dealer = True
         while hit_dealer is True:
             player.update_counts(dealer.cards, shoe)
-            logging.debug(f"Dealer: {dealer}")
+            logging.debug(tr("Dealer: {cards}", cards=dealer))
             if dealer.is_finished:
                 hit_dealer = False
             if player.hands[0].is_blackjack is True and not dealer.is_blackjack:
@@ -328,12 +342,12 @@ def play(args):
 
         # Even money
         if dealer.even_money is True:
-            logging.debug("You win with even money.")
+            logging.debug(tr("You win with even money."))
             player.stack += hand.bet * 2
 
         # Insurance
         elif dealer.is_blackjack is True and dealer.insurance_bet > 0:
-            logging.debug("You win insurance bet.")
+            logging.debug(tr("You win insurance bet."))
             player.stack += dealer.insurance_bet * 3
 
         for hand in player.hands:
@@ -342,10 +356,10 @@ def play(args):
 
             # Losing hands
             if hand.surrender:
-                logging.debug("You lose by surrendering.")
+                logging.debug(tr("You lose by surrendering."))
 
             elif hand.sum > 21:
-                logging.debug(f"Player: {hand.sum}, you lose!")
+                logging.debug(tr("Player: {total}, you lose!", total=hand.sum))
 
             elif (
                 dealer.is_blackjack is True
@@ -353,17 +367,24 @@ def play(args):
                 and hand.is_triple_seven is False
             ):
                 logging.debug(
-                    f"Dealer: BJ, Player: {hand.sum}, you lose to dealer BJ!"
+                    tr(
+                        "Dealer: BJ, Player: {total}, you lose to dealer BJ!",
+                        total=hand.sum,
+                    )
                 )
 
             elif hand.sum < dealer.sum <= 21:
                 logging.debug(
-                    f"Dealer: {dealer.sum}, Player: {hand.sum}, you lose!"
+                    tr(
+                        "Dealer: {dealer}, Player: {player}, you lose!",
+                        dealer=dealer.sum,
+                        player=hand.sum,
+                    )
                 )
 
             # Even hands
             elif dealer.is_blackjack is True and hand.is_blackjack is True:
-                logging.debug("Dealer: BJ, Player: BJ, game is a push.")
+                logging.debug(tr("Dealer: BJ, Player: BJ, game is a push."))
                 player.stack += hand.bet
 
             elif (
@@ -372,31 +393,39 @@ def play(args):
                 and hand.sum == dealer.sum
             ):
                 logging.debug(
-                    f"Dealer: {dealer.sum}, Player: {hand.sum}, game is a push."
+                    tr(
+                        "Dealer: {dealer}, Player: {player}, game is a push.",
+                        dealer=dealer.sum,
+                        player=hand.sum,
+                    )
                 )
                 player.stack += hand.bet
 
             # Winning hands
             elif hand.is_triple_seven is True:
-                logging.debug("You win with triple seven!")
+                logging.debug(tr("You win with triple seven!"))
                 player.stack += hand.bet * 3
 
             elif hand.is_blackjack is True and dealer.is_blackjack is False:
-                logging.debug("You win with BJ!")
+                logging.debug(tr("You win with BJ!"))
                 player.stack += hand.bet * 2.5
 
             elif dealer.sum > 21:
-                logging.debug(f"Dealer: {dealer.sum}, you win!")
+                logging.debug(tr("Dealer: {total}, you win!", total=dealer.sum))
                 player.stack += hand.bet * 2
 
             elif dealer.sum < hand.sum:
                 logging.debug(
-                    f"Dealer: {dealer.sum}, Player: {hand.sum}, you win!"
+                    tr(
+                        "Dealer: {dealer}, Player: {player}, you win!",
+                        dealer=dealer.sum,
+                        player=hand.sum,
+                    )
                 )
                 player.stack += hand.bet * 2
 
             else:
-                raise ValueError("Unknown result")
+                raise ValueError(tr("Unknown result"))
 
         n_total_hands += len(player.hands)
         if args.ai is False:
@@ -409,13 +438,33 @@ def play(args):
     average_return_per_hand = (
         1 + average_profit_per_hand / average_bet_per_hand
     ) * 100
-    logging.info(f"Number of rounds played: {args.n_games}")
-    logging.info(f"Number of hands played (including splits): {n_total_hands}")
-    logging.info(f"Initial bet size: {args.bet} $")
-    logging.info(f"Total win: {profit} $")
-    logging.info(f"Average bet / hand: {average_bet_per_hand:.3f} $")
-    logging.info(f"Average win / hand: {average_profit_per_hand:.6f} $")
-    logging.info(f"Average return / hand: {average_return_per_hand:.3f} %")
+    logging.info(tr("Number of rounds played: {rounds}", rounds=args.n_games))
+    logging.info(
+        tr(
+            "Number of hands played (including splits): {hands}",
+            hands=n_total_hands,
+        )
+    )
+    logging.info(tr("Initial bet size: {bet} $", bet=args.bet))
+    logging.info(tr("Total win: {profit} $", profit=number(profit)))
+    logging.info(
+        tr(
+            "Average bet / hand: {bet} $",
+            bet=number(average_bet_per_hand, ".3f"),
+        )
+    )
+    logging.info(
+        tr(
+            "Average win / hand: {profit} $",
+            profit=number(average_profit_per_hand, ".6f"),
+        )
+    )
+    logging.info(
+        tr(
+            "Average return / hand: {rate} %",
+            rate=number(average_return_per_hand, ".3f"),
+        )
+    )
     if args.ai is False:
         try:
             correct_decisions = (
@@ -425,7 +474,9 @@ def play(args):
             )
         except ZeroDivisionError:
             correct_decisions = 100
-        logging.info(f"Correct decisions: {correct_decisions} %")
+        logging.info(
+            tr("Correct decisions: {rate} %", rate=number(correct_decisions))
+        )
     if args.cards is not None and args.dealer_cards is not None:
         # For integration tests
         print(player.stack)

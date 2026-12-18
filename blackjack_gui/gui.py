@@ -425,6 +425,7 @@ class Game:
                 raise ValueError
             self._display_info(hand, result)
             self._handle_counts(hand, self.shoe)
+        self._display_stack()
         # show both dealer cards even if player busts
         if (
             len(self.dealer.cards) == 2

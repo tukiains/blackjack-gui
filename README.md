@@ -86,6 +86,23 @@ Practise to play "hard" starting hands:
 $ blackjack --subset hard
 ```
 
+## Keyboard shortcuts
+
+In the graphical game, press the letter next to an enabled button to use it.
+Holding a key down counts as one press. You can also use Tab to move between
+controls and Space to activate the focused button.
+
+| Key | Action             |
+| --- | ------------------ |
+| H   | Hit                |
+| S   | Stay               |
+| D   | Double up          |
+| P   | Split              |
+| U   | Surrender          |
+| I   | Insurance          |
+| E   | Even money         |
+| N   | Deal the next hand |
+
 ## Optimal basic strategy
 
 Blackjack rules vary depending on the casino, and the optimal basic strategy depends on the rules.

@@ -1,6 +1,8 @@
 import tkinter
 from argparse import Namespace
 
+from .i18n import tr
+
 FOREGROUND = "white"
 BACKGROUND = "#4e9572"
 BUTTON_COLOR = "#5eaa8d"
@@ -9,13 +11,9 @@ BUTTON_COLOR = "#5eaa8d"
 def set_window_position(root: tkinter.Tk, width: int, height: int) -> None:
     screen_width = root.winfo_screenwidth()
     screen_height = root.winfo_screenheight()
-    window_width = width
-    window_height = height
-    position_top = int(screen_height / 2 - window_height / 1.5)
-    position_right = int(screen_width / 2 - window_width / 1.5)
-    root.geometry(
-        f"{window_width}x{window_height}+{position_right}+{position_top}"
-    )
+    x = max(0, (screen_width - width) // 2)
+    y = max(0, (screen_height - height) // 2)
+    root.geometry(f"{width}x{height}+{x}+{y}")
 
 
 class GameOptionCheckbox:
@@ -30,6 +28,16 @@ class GameOptionCheckbox:
         self.root = root
         self.args = args
         self.background = background
+        self.labels: dict[str, tkinter.StringVar] = {}
+
+    def label(self, message: str) -> tkinter.StringVar:
+        value = tkinter.StringVar(self.root, value=tr(message))
+        self.labels[message] = value
+        return value
+
+    def refresh_labels(self) -> None:
+        for message, value in self.labels.items():
+            value.set(tr(message))
 
     def fetch_checkbox(
         self, pos: int, text: str, active: bool = False
@@ -39,7 +47,7 @@ class GameOptionCheckbox:
             var.set(True)
         checkbutton = tkinter.Checkbutton(
             self.root,
-            text=text,
+            textvariable=self.label(text),
             variable=var,
             background=self.background,
             fg=FOREGROUND,
@@ -65,7 +73,7 @@ class GameOptionCheckbox:
             y=GameOptionCheckbox.y + GameOptionCheckbox.y_offset * pos,
         )
         s17_radiobutton.place(
-            x=GameOptionCheckbox.x + 180,
+            x=GameOptionCheckbox.x + 320,
             y=GameOptionCheckbox.y + GameOptionCheckbox.y_offset * pos,
         )
         return var
@@ -98,7 +106,7 @@ class GameOptionCheckbox:
             y=GameOptionCheckbox.y + GameOptionCheckbox.y_offset * pos,
         )
         up_to_10.place(
-            x=GameOptionCheckbox.x + 180,
+            x=GameOptionCheckbox.x + 320,
             y=GameOptionCheckbox.y + GameOptionCheckbox.y_offset * pos,
         )
         return var
@@ -111,7 +119,7 @@ class GameOptionCheckbox:
     ) -> tkinter.Radiobutton:
         return tkinter.Radiobutton(
             self.root,
-            text=text,
+            textvariable=self.label(text),
             variable=var,
             value=value,
             background=self.background,

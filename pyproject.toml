@@ -66,3 +66,12 @@ convention = "google"
 [tool.tomlsort]
 trailing_comma_inline_array = true
 sort_inline_arrays = true
+
+[tool.typos.type.swedish]
+extend-glob = ["sv.json"]
+
+[tool.typos.type.swedish.extend-words]
+exempel = "exempel"
+som = "som"
+tre = "tre"
+vill = "vill"

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 import tkinter
 from PIL import Image, ImageTk
 import os
+from .i18n import tr
 from .lib import Card
 from argparse import Namespace
 
@@ -70,7 +71,7 @@ class TableComponents:
     def get_shuffle_indicator(self):
         shuffle = tkinter.Label(
             self.root,
-            text="Shuffling...",
+            text=tr("Shuffling..."),
             font=("Helvetica", 24, "bold"),
             bg="lightgrey",
             fg="black",
@@ -95,7 +96,7 @@ class TableComponents:
         )
         shoe_label = tkinter.Label(
             self.root,
-            text="Discard",
+            text=tr("Discard"),
             font="12",
             borderwidth=0,
             background=self.background,
@@ -158,7 +159,10 @@ class TableComponents:
             for slot in range(4)
         }
         for ind, i in enumerate(info.values()):
-            i.place(x=ind * self._x_slot + self._padding_left + 110, y=465)
+            # Center each result below its cards, including the rightmost hand.
+            i.place(
+                x=ind * self._x_slot + self._x_slot // 2, y=476, anchor="center"
+            )
         self.info = info
         self.info_text = info_text
 
@@ -174,7 +178,7 @@ class TableComponents:
             for pos in range(n_cards_max):
                 slot_player[f"{str(frame)}{str(pos)}"].place(
                     x=frame * self._x_slot + pos * 30 + self._padding_left,
-                    y=350 - pos * 30,
+                    y=330 - pos * 30,
                 )
         self.slot_player = slot_player
 
@@ -230,7 +234,7 @@ class TableComponents:
         self.insurance_chip = insurance_chip
 
     def get_slider(self, side_panel_position: int, bet: int):
-        bet_label = tkinter.Label(text="Bet:", background="lightgray")
+        bet_label = tkinter.Label(text=tr("Bet:"), background="lightgray")
         slider = tkinter.Scale(
             self.root,
             from_=10,
@@ -240,8 +244,8 @@ class TableComponents:
             background="lightgray",
         )
         slider.set(bet)
-        slider.place(x=side_panel_position + 40, y=140)
-        bet_label.place(x=side_panel_position, y=160)
+        slider.place(x=side_panel_position + 55, y=140)
+        bet_label.place(x=side_panel_position - 8, y=160)
         self.slider = slider
 
 
@@ -250,12 +254,13 @@ class CheckConfig:
     location: tuple[int, int]
     txt_location: tuple[int, int]
     txt: str
+    coach: bool = False
 
 
 class CheckButton:
-    x = 1030
-    y = 590
-    y_offset = 25
+    x = 1008
+    y = 570
+    y_offset = 36
 
     def __init__(
         self, root: tkinter.Tk, args: Namespace, background: str
@@ -267,9 +272,9 @@ class CheckButton:
     def fetch_count(self):
         txt_location = (10, 610)
         conf = CheckConfig(
-            location=(CheckButton.x, CheckButton.y - 10),
+            location=(CheckButton.x, CheckButton.y),
             txt_location=txt_location,
-            txt="Show count",
+            txt=tr("Show count"),
         )
         label, text = self._get_table_infotext(txt_location)
         checkbox = self._get_checkbutton(label, conf)
@@ -282,7 +287,8 @@ class CheckButton:
         conf = CheckConfig(
             location=(CheckButton.x, CheckButton.y + CheckButton.y_offset),
             txt_location=txt_location,
-            txt="Coach mode",
+            txt=tr("Coach mode"),
+            coach=True,
         )
         label, text = self._get_table_infotext(txt_location)
         checkbox = self._get_checkbutton(label, conf)
@@ -294,7 +300,7 @@ class CheckButton:
         var = tkinter.IntVar()
         checkbutton = tkinter.Checkbutton(
             self.root,
-            text="Include deviations",
+            text=tr("Include deviations"),
             variable=var,
             background="lightgrey",
         )
@@ -327,12 +333,10 @@ class CheckButton:
         def toggle():
             if var.get() == 1:
                 label.place(x=conf.txt_location[0], y=conf.txt_location[1])
-                if "Coach" in conf.txt:
-                    self.deviations.set(1)
             else:
                 label.place_forget()
-                if "Coach" in conf.txt:
-                    self.deviations.set(0)
+            if conf.coach:
+                self.deviations.set(var.get())
 
         var = tkinter.IntVar()
         checkbutton = tkinter.Checkbutton(

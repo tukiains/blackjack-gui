@@ -3,6 +3,8 @@ import random
 import tkinter
 from typing import List, Literal
 
+from .i18n import tr
+
 
 @dataclass
 class Rules:
@@ -38,7 +40,7 @@ class Card:
             return 10
         if self.label == "A":
             return 1, 11
-        raise ValueError("Bad label")
+        raise ValueError(tr("Bad label"))
 
     def __repr__(self) -> str:
         if self.suit == "spades":
@@ -50,7 +52,7 @@ class Card:
         elif self.suit == "hearts":
             suit = "\u2665"
         else:
-            raise ValueError("Bad suit")
+            raise ValueError(tr("Bad suit"))
         return f"{self.label}{suit}"
 
 
@@ -101,7 +103,7 @@ class Shoe:
             card = self.cards.pop(0)
             self.n_cards -= 1
             return card
-        raise ValueError("Empty shoe!")
+        raise ValueError(tr("Empty shoe!"))
 
     def fill_discard_tray(self, progress: tkinter.Label) -> None:
         fraction = (self._n_cards_total - self.n_cards) / self._n_cards_total
@@ -266,7 +268,7 @@ class Player:
             return 3
         if n_hands == 3:
             return 0
-        raise RuntimeError("Too many hands")
+        raise RuntimeError(tr("Too many hands"))
 
     def init_count(self):
         self.count.running_count = 0
@@ -599,7 +601,7 @@ def get_correct_play(
         if hand.sum < 13:
             return hit
 
-    raise ValueError("Don't know what to do")
+    raise ValueError(tr("Don't know what to do"))
 
 
 def _should_surrender(hand: Hand, dealer_card: Card, values: tuple) -> bool:
@@ -686,6 +688,6 @@ def get_starting_hand(subset: str) -> list[str]:
     elif subset == "soft/pairs":
         cards = soft_hands + pairs
     else:
-        raise ValueError("Bad subset")
+        raise ValueError(tr("Bad subset"))
     card_list = random.choice(cards).split(",")
     return card_list if random.choice([True, False]) else card_list[::-1]

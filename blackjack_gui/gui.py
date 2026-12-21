@@ -365,6 +365,7 @@ class Game:
                 self.player.stack += self.dealer.insurance_bet * 3
                 self._display_insurance_chip(triple=True)
                 if hand.is_triple_seven:
+                    self.player.stack += hand.bet  # Return the stake.
                     self.player.stack += hand.bet * 3
                     result = "TRIPLE SEVEN + INSURANCE"
                     if hand.bet == 2 * self.bet:
@@ -378,6 +379,7 @@ class Game:
                 result = "EVEN MONEY"
                 self._display_chips(hand)
             elif hand.is_triple_seven is True:
+                self.player.stack += hand.bet  # Return the stake.
                 self.player.stack += hand.bet * 3
                 result = "TRIPLE SEVEN"
                 if hand.bet == 2 * self.bet:
@@ -541,9 +543,8 @@ class Game:
             self._display_chip(hand, 1)
             self._display_chip(hand, 4, color="blue")
         elif triple is True:
-            self._display_chip(hand, 0)
-            self._display_chip(hand, 1)
-            self._display_chip(hand, 2)
+            for pos in range(4):
+                self._display_chip(hand, pos)
         elif hand.bet == self.bet:
             self._display_chip(hand, 1)
         elif hand.bet == (2 * self.bet):

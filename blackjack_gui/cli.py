@@ -369,6 +369,7 @@ def play(args):
             elif (
                 hand.is_blackjack is False
                 and dealer.is_blackjack is False
+                and hand.is_triple_seven is False
                 and hand.sum == dealer.sum
             ):
                 logging.debug(
@@ -380,6 +381,7 @@ def play(args):
             elif hand.is_triple_seven is True:
                 logging.debug("You win with triple seven!")
                 player.stack += hand.bet * 3
+                player.stack += hand.bet  # Return the stake.
 
             elif hand.is_blackjack is True and dealer.is_blackjack is False:
                 logging.debug("You win with BJ!")

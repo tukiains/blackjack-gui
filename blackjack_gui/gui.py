@@ -1,14 +1,15 @@
 from argparse import Namespace
 import os
 import tkinter
+from tkinter import ttk
 from typing import Any, Literal, cast
-from .lib import Count
-
 
 from PIL import Image, ImageTk
 
+from .i18n import LANGUAGES, get_language, number, set_language, tr
 from .lib import (
     Card,
+    Count,
     Dealer,
     Hand,
     Player,
@@ -95,7 +96,7 @@ class Game:
         self.root.after(TIME_DELAY, self._reveal_dealer_hidden_card, True)
         self._hide(hand)
         self._hide_chips(hand)
-        self._display_info(hand, "SURRENDER")
+        self._display_info(hand, tr("SURRENDER"))
 
     def even_money(self):
         """Even Money button"""
@@ -172,7 +173,7 @@ class Game:
         if hand.is_over is True:
             self._hide(hand)
             self._hide_chips(hand)
-            self._display_info(hand, "BUST")
+            self._display_info(hand, tr("BUST"))
         if hand.is_finished is False:
             self._enable_correct_buttons(hand)
         else:
@@ -366,20 +367,20 @@ class Game:
                 self._display_insurance_chip(triple=True)
                 if hand.is_triple_seven:
                     self.player.stack += hand.bet * 3
-                    result = "TRIPLE SEVEN + INSURANCE"
+                    result = tr("TRIPLE SEVEN + INSURANCE")
                     if hand.bet == 2 * self.bet:
                         self.bet = hand.bet
                     self._display_chips(hand, triple=True)
                 else:
                     self._hide_all_chips()
-                    result = "INSURANCE"
+                    result = tr("INSURANCE")
             elif self.dealer.even_money is True:
                 self.player.stack += hand.bet * 2
-                result = "EVEN MONEY"
+                result = tr("EVEN MONEY")
                 self._display_chips(hand)
             elif hand.is_triple_seven is True:
                 self.player.stack += hand.bet * 3
-                result = "TRIPLE SEVEN"
+                result = tr("TRIPLE SEVEN")
                 if hand.bet == 2 * self.bet:
                     self.bet = hand.bet
                 self._display_chips(hand, triple=True)
@@ -387,40 +388,48 @@ class Game:
                 hand.is_blackjack is True and self.dealer.is_blackjack is False
             ):
                 self.player.stack += hand.bet * 2.5
-                result = "BLACKJACK"
+                result = tr("BLACKJACK")
                 self._display_chips(hand, bj=True)
             elif hand.is_blackjack is True and self.dealer.is_blackjack is True:
                 self.player.stack += hand.bet
-                result = "PUSH"
+                result = tr("PUSH")
             elif (
                 self.dealer.is_blackjack is True
                 and hand.is_blackjack is False
                 and hand.is_over is False
             ):
-                self._dealer_info("BLACKJACK")
-                result = "LOSE"
+                self._dealer_info(tr("BLACKJACK"))
+                result = tr("LOSE")
                 self._resolve_lost_hand(hand)
             elif hand.is_over is False and self.dealer.is_over is True:
-                self._dealer_info("BUST")
+                self._dealer_info(tr("BUST"))
                 self.player.stack += hand.bet * 2
                 result = ""
                 self._display_chips(hand)
             elif hand.is_over is True:
-                result = "BUST"
+                result = tr("BUST")
                 self._resolve_lost_hand(hand)
             elif hand.sum < self.dealer.sum:
-                result = f"LOSE ({hand.sum} vs {self.dealer.sum})"
+                result = tr(
+                    "LOSE ({player} vs {dealer})",
+                    player=hand.sum,
+                    dealer=self.dealer.sum,
+                )
                 self._resolve_lost_hand(hand)
             elif hand.surrender is True:
                 self.player.stack += hand.bet / 2
                 result = ""
             elif hand.sum > self.dealer.sum:
                 self.player.stack += hand.bet * 2
-                result = f"WIN ({hand.sum} vs {self.dealer.sum})"
+                result = tr(
+                    "WIN ({player} vs {dealer})",
+                    player=hand.sum,
+                    dealer=self.dealer.sum,
+                )
                 self._display_chips(hand)
             elif hand.sum == self.dealer.sum:
                 self.player.stack += hand.bet
-                result = "PUSH"
+                result = tr("PUSH")
             else:
                 raise ValueError
             self._display_info(hand, result)
@@ -442,7 +451,11 @@ class Game:
         self.player.update_counts(hand, shoe)
         true_count = int(self.player.count.true_count)
         self.check_button.count_text.set(
-            f"Running count: {self.player.count.running_count}\nTrue count: {true_count}"
+            tr(
+                "Running count: {running}\nTrue count: {true}",
+                running=self.player.count.running_count,
+                true=true_count,
+            )
         )
 
     def _resolve_lost_hand(self, hand: Hand):
@@ -507,7 +520,7 @@ class Game:
             self.check_button.deviations.get() == 1,
         )
         if correct_play != play:
-            self._display_info(hand, "Try again!")
+            self._display_info(hand, tr("Try again!"))
             self.root.after(1000, self._clean_info)
             self._n_mistakes += 1
             return False
@@ -518,23 +531,35 @@ class Game:
 
     def _update_accuracy(self):
         n_decisions = self._n_correct_play + self._n_mistakes
-        if n_decisions != 0:
-            txt = f"Accuracy: {round(self._n_correct_play / (self._n_correct_play + self._n_mistakes) * 100, 2)}%"
-        else:
-            txt = "Accuracy: 0%"
-        txt += f"\nRounds: {self._n_rounds}"
-        self.check_button.accuracy_text.set(txt)
+        percent = (
+            round(self._n_correct_play / n_decisions * 100, 2)
+            if n_decisions
+            else 0
+        )
+        self.check_button.accuracy_text.set(
+            tr(
+                "Accuracy: {percent}%\nRounds: {rounds}",
+                percent=number(percent),
+                rounds=self._n_rounds,
+            )
+        )
 
     def _check_insurance(self, hand: Hand) -> bool:
         if self.player.count.true_count < 3:
-            self._display_info(hand, "Try again!")
+            self._display_info(hand, tr("Try again!"))
             self.root.after(1000, self._clean_info)
             return False
         return True
 
     def _display_stack(self):
         unit = "$" if self.rules.region == "US" else "€"
-        self.components.label_text.set(f"Stack: {self.player.stack} {unit}")
+        self.components.label_text.set(
+            tr(
+                "Stack: {stack} {unit}",
+                stack=number(self.player.stack),
+                unit=unit,
+            )
+        )
 
     def _display_chips(self, hand, bj: bool = False, triple: bool = False):
         if bj is True:
@@ -647,11 +672,11 @@ class Game:
         color = "red"
         if bet == 0.5:
             color = "blue"
-            text = "0.5"
+            text = number(bet)
         elif bet % 1 == 0:
             text = str(round(bet))
         else:
-            text = str(bet)
+            text = number(bet)
         img = _get_chip_image(color)
         self.components.insurance_chip.configure(
             image=img,
@@ -670,7 +695,7 @@ class Game:
         if color == "red":
             text = str(self.bet)
         else:
-            text = "0.5" if self.bet == 1 else str(self.bet / 2)
+            text = number(self.bet / 2)
         self.components.chips[f"{str(hand.slot)}{str(pos)}"].configure(
             image=img,
             compound="center",
@@ -825,12 +850,34 @@ def settings(args: Namespace):
             args.rules.region = "US"
 
     root = tkinter.Tk()
-    root.title("Select rules for the game")
     background = "#4e9572"
     root.configure(background=background)
     set_window_position(root, 780, 450)
 
     check_button = GameOptionCheckbox(root, args, background)
+
+    def select_language(name: str):
+        set_language(language_codes[name])
+        root.title(tr("Select rules for the game"))
+        check_button.refresh_labels()
+
+    language_codes = {name: code for code, name in LANGUAGES.items()}
+    tkinter.Label(
+        root,
+        textvariable=check_button.label("Language"),
+        background=background,
+        fg="white",
+        font=GameOptionCheckbox.font,
+    ).place(x=30, y=10)
+    ttk.OptionMenu(
+        root,
+        tkinter.StringVar(root),
+        LANGUAGES[get_language()],
+        *language_codes,
+        command=select_language,
+    ).place(x=150, y=10)
+    root.title(tr("Select rules for the game"))
+
     game_type = check_button.fetch_game_type(0)
     n_decks = check_button.fetch_number_of_decs(1)
     surrender = check_button.fetch_surrender(2)
@@ -841,7 +888,7 @@ def settings(args: Namespace):
     triple_seven = check_button.fetch_checkbox(7, "7-7-7 pays 3:1")
     start_button = tkinter.Button(
         root,
-        text="Start game",
+        textvariable=check_button.label("Start game"),
         width=12,
         font="15",
         command=lambda: close_settings(),
@@ -850,7 +897,7 @@ def settings(args: Namespace):
 
     link1 = tkinter.Label(
         root,
-        text="Casino Helsinki rules",
+        textvariable=check_button.label("Casino Helsinki rules"),
         fg="white",
         cursor="hand2",
         background=background,
@@ -863,7 +910,7 @@ def settings(args: Namespace):
     )
     link2 = tkinter.Label(
         root,
-        text="Typical rules in the US",
+        textvariable=check_button.label("Typical rules in the US"),
         fg="white",
         cursor="hand2",
         background=background,
@@ -899,19 +946,19 @@ def main(args: Namespace):
     root = tkinter.Tk()
     set_window_position(root, 1200, 700)
     description = "H17" if args.rules.game_type == "h17" else "S17"
-    description += f", {args.rules.number_of_decks} decks"
+    description += ", " + tr("{count} decks", count=args.rules.number_of_decks)
     if args.rules.peek:
-        description += ", Dealer peek"
+        description += tr(", Dealer peek")
     else:
-        description += ", No dealer peek"
+        description += tr(", No dealer peek")
     if args.rules.surrender != "no":
-        description += ", Surrender"
+        description += tr(", Surrender")
     if args.rules.double_after_split:
-        description += ", DAS"
+        description += tr(", DAS")
     if args.rules.resplit_aces:
-        description += ", RSA"
+        description += tr(", RSA")
     if args.rules.triple_seven:
-        description += ", 7-7-7 pays 3:1"
+        description += tr(", 7-7-7 pays 3:1")
     root.title(f"Blackjack - {description}")
     background = "#4e9572"
     side_panel_position = 1025
@@ -937,48 +984,35 @@ def main(args: Namespace):
     check_button.fetch_count()
     check_button.fetch_deviations()
 
-    # Buttons
-    menu = {
-        name.split()[0].lower(): tkinter.Button(
-            master=root, text=name.replace("-", " "), width=12, font="15"
+    menu: dict[str, tkinter.Button] = {}
+    dealer = Dealer(args.rules.game_type)
+    player = Player(
+        rules=args.rules,
+        stack=args.stack,
+    )
+    game = Game(player, dealer, args, menu, components, check_button)
+
+    # The game uses stable action IDs regardless of the displayed language.
+    for action, label, command in (
+        ("even-money", tr("Even money"), game.even_money),
+        ("insurance", tr("Insurance"), game.insurance),
+        ("surrender", tr("Surrender"), game.surrender),
+        ("double", tr("Double up"), game.double),
+        ("split", tr("Split"), game.split),
+        ("hit", tr("Hit"), game.hit),
+        ("stay", tr("Stay"), game.stay),
+        ("deal", tr("Deal"), game.deal),
+        ("reset", tr("Reset"), game.reset),
+    ):
+        if action == "surrender" and args.rules.surrender == "no":
+            continue
+        menu[action] = tkinter.Button(
+            root, text=label, width=12, font="15", command=command
         )
-        for name in (
-            "Even-money",
-            "Insurance",
-            "Surrender",
-            "Double up",
-            "Split",
-            "Hit",
-            "Stay",
-            "Deal",
-            "Reset",
-        )
-    }
-    if args.rules.surrender == "no":
-        del menu["surrender"]
-    for name, button in menu.items():
-        if name == "hit":
-            button.configure(command=lambda: game.hit())
-        elif name == "split":
-            button.configure(command=lambda: game.split())
-        elif name == "surrender":
-            button.configure(command=lambda: game.surrender())
-        elif name == "stay":
-            button.configure(command=lambda: game.stay())
-        elif name == "double":
-            button.configure(command=lambda: game.double())
-        elif name == "deal":
-            button.configure(command=lambda: game.deal())
-        elif name == "reset":
-            button.configure(command=lambda: game.reset())
-        elif name == "insurance":
-            button.configure(command=lambda: game.insurance())
-        elif name == "even-money":
-            button.configure(command=lambda: game.even_money())
-        else:
-            raise ValueError
     for ind, button in enumerate(menu.values()):
-        button.place(x=side_panel_position, y=ind * 33 + 230)
+        button.place(
+            x=side_panel_position, y=ind * 39 + 212, width=150, height=37
+        )
     menu["deal"].place(x=side_panel_position, y=500)
     menu["reset"].place(x=side_panel_position, y=65)
 
@@ -988,19 +1022,13 @@ def main(args: Namespace):
 
     settings_button = tkinter.Button(
         root,
-        text="Restart game",
+        text=tr("Restart game"),
         width=12,
         font="15",
         command=lambda: open_settings(),
     )
-    settings_button.place(x=side_panel_position, y=20)
+    settings_button.place(x=side_panel_position, y=20, width=150, height=37)
 
-    dealer = Dealer(args.rules.game_type)
-    player = Player(
-        rules=args.rules,
-        stack=args.stack,
-    )
-    game = Game(player, dealer, args, menu, components, check_button)
     game.reset()
     _bind_shortcuts(root, menu)
     tkinter.mainloop()

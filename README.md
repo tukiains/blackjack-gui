@@ -30,8 +30,14 @@ $ pip3 install blackjack-gui
 
 ## Usage
 
+Choose **English** or **Svenska** in the rules window, or start with
+`blackjack --lang sv` or `blackjack --lang en`. Both interfaces use the system
+language by default and fall back to English. Run `blackjack --lang sv --help`
+for Swedish command line help. In Swedish, answer with `j`/`n` for yes/no or
+`t`/`s` for hit/stand. The original English keys also work.
+
 ```
-blackjack [-h] [--cli] [--ai] [--count] [--bet BET] [--stack STACK]
+blackjack [-h] [--lang {en,sv}] [--cli] [--ai] [--count] [--bet BET] [--stack STACK]
     [--n-games N_GAMES] [--loglevel LOGLEVEL] [--cards CARDS]
     [--dealer-cards DEALER_CARDS] [--subset {hard,soft,pairs,hard/soft,soft/pairs}]
     [--rules {US,Helsinki}]
